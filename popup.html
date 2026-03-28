@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode → GitHub Sync</title>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --accent:    #f89f1b;   /* LeetCode orange */
+      --accent2:   #58a6ff;   /* GitHub blue */
+      --green:     #3fb950;
+      --red:       #f85149;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --radius:    8px;
+      --font:      'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      width: 360px;
+      min-height: 460px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 0 0 8px;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent) 0%, #e06c00 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+
+    .header-text p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ── Status badge ──────────────────────────────────────────── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.ok  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.err { background: var(--red);   box-shadow: 0 0 6px var(--red);   }
+
+    #statusText { color: var(--muted); flex: 1; }
+
+    /* ── Form ──────────────────────────────────────────────────── */
+    .form-body { padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 13px;
+      padding: 8px 36px 8px 10px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: 'Consolas', 'Menlo', monospace;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(88,166,255,0.12);
+    }
+
+    .input-wrap input::placeholder { color: #484f57; }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 15px;
+      padding: 2px 4px;
+      line-height: 1;
+    }
+    .eye-btn:hover { color: var(--text); }
+
+    /* ── Toggle row ────────────────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+
+    .toggle-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toggle {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 10px;
+      transition: background 0.2s;
+    }
+
+    .toggle input:checked ~ .toggle-track { background: var(--accent2); }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      pointer-events: none;
+    }
+
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(16px); }
+
+    /* ── Buttons ────────────────────────────────────────────────── */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      padding: 14px 16px 0;
+    }
+
+    button.btn {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button.btn:active { transform: scale(0.97); }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-test {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-test:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+
+    .btn-save {
+      background: var(--accent);
+      color: #0d1117;
+      font-weight: 600;
+    }
+    .btn-save:hover:not(:disabled) { opacity: 0.88; }
+
+    /* ── Last sync card ─────────────────────────────────────────── */
+    #lastSyncCard {
+      display: none;
+      margin: 12px 16px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    #lastSyncCard .card-header {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    #lastSyncTitle {
+      color: var(--text);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #lastSyncMeta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    #lastSyncLink {
+      display: inline-block;
+      margin-top: 5px;
+      color: var(--accent2);
+      text-decoration: none;
+      font-size: 11px;
+    }
+    #lastSyncLink:hover { text-decoration: underline; }
+
+    /* ── Feedback toast ────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #toast.ok  { border-color: var(--green); color: var(--green); }
+    #toast.err { border-color: var(--red);   color: var(--red);   }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">⚡</div>
+    <div class="header-text">
+      <h1>LeetCode → GitHub Sync</h1>
+      <p>Auto-push accepted solutions</p>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Not configured</span>
+  </div>
+
+  <!-- Form -->
+  <div class="form-body">
+
+    <div class="field">
+      <label for="tokenInput">GitHub Token (classic)</label>
+      <div class="input-wrap">
+        <input type="password" id="tokenInput" placeholder="ghp_••••••••••••••••••••" autocomplete="off" spellcheck="false" />
+        <button class="eye-btn" id="eyeBtn" title="Show / hide token">👁</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="usernameInput">GitHub Username</label>
+      <div class="input-wrap">
+        <input type="text" id="usernameInput" placeholder="octocat" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="repoInput">Repository Name</label>
+      <div class="input-wrap">
+        <input type="text" id="repoInput" placeholder="leetcode-solutions" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Organise by language (e.g. <code>py/two-sum.py</code>)</span>
+      <label class="toggle" title="When ON files are grouped into language sub-folders">
+        <input type="checkbox" id="foldersToggle" checked />
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+  </div>
+
+  <!-- Action buttons -->
+  <div class="btn-row">
+    <button class="btn btn-test" id="testBtn">Test Connection</button>
+    <button class="btn btn-save" id="saveBtn">Save Settings</button>
+  </div>
+
+  <!-- Last sync card -->
+  <div id="lastSyncCard">
+    <div class="card-header">Last sync</div>
+    <div id="lastSyncTitle">—</div>
+    <div id="lastSyncMeta"></div>
+    <a id="lastSyncLink" href="#" target="_blank" rel="noopener">View on GitHub ↗</a>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
